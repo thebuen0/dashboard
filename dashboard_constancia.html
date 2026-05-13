@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Constância</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f4f6fb; color: #1a202c; font-family: 'DM Sans', sans-serif; font-size: 14px; min-height: 100vh; }
+
+  header {
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  header h1 { font-size: 18px; font-weight: 600; color: #1a202c; }
+  header h1 span { color: #8b5cf6; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; display: inline-block; margin-right: 6px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .status { font-size: 12px; color: #718096; display: flex; align-items: center; gap: 16px; }
+
+  main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #718096; margin-bottom: 12px; margin-top: 28px; }
+
+  .grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid21 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .card-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #718096; margin-bottom: 16px; }
+
+  .metric { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .metric-label { font-size: 11px; color: #718096; margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 600; letter-spacing: -1px; line-height: 1; }
+  .metric-sub { font-size: 11px; color: #718096; margin-top: 6px; }
+  .metric-bar { height: 3px; background: #e8ecf4; border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; border-radius: 2px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #718096; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; color: #1a202c; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr.total-row td { color: #718096; font-weight: 500; border-top: 1px solid #e2e8f0; border-bottom: none; }
+  tr:hover:not(.total-row) td { background: #f8fafc; }
+  .right { text-align: right; }
+  .center { text-align: center; }
+
+  .faixa-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    font-size: 12px; font-weight: 600; font-family: 'DM Mono', monospace;
+  }
+  .faixa-1 { background: #fef3c7; color: #92400e; }
+  .faixa-2 { background: #d1fae5; color: #065f46; }
+  .faixa-3 { background: #ede9fe; color: #5b21b6; }
+  .faixa-x { background: #fee2e2; color: #991b1b; }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 10px; border-radius: 20px; font-family: 'DM Mono', monospace; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-purple { background: #ede9fe; color: #5b21b6; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+
+  .bar-bg { height: 6px; background: #e8ecf4; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+
+  .semana-card {
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .semana-title {
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: #718096; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .semana-dias { font-size: 10px; color: #a0aec0; font-family: 'DM Mono', monospace; }
+
+  .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: 16px; color: #718096; }
+  .spinner { width: 36px; height: 36px; border: 3px solid #e2e8f0; border-top-color: #8b5cf6; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; padding: 20px; color: #991b1b; margin: 20px 0; line-height: 1.6; }
+  #content { display: none; }
+
+  .bonus-faixa-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+  .bonus-faixa-row:last-child { border-bottom: none; }
+  .bonus-faixa-label { font-size: 12px; font-weight: 600; width: 60px; }
+  .bonus-meta { font-size: 12px; color: #718096; flex: 1; }
+  .bonus-valor { font-size: 14px; font-weight: 600; color: #10b981; font-family: 'DM Mono', monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dashboard <span>Constância</span></h1>
+  <div class="status">
+    <span style="font-family:'DM Mono',monospace;font-size:11px" id="updated-label">carregando...</span>
+    <span><span class="dot"></span>Ao vivo</span>
+  </div>
+</header>
+
+<main>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <span>Carregando dados da planilha...</span>
+  </div>
+  <div id="error" style="display:none"></div>
+  <div id="content"></div>
+</main>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwAqvl0CzY49Zv2Trptc8rnwhStJt5CSRte3lS79b-70ViyG1XqgQbZBTI5MTcCK_Nb2A/exec";
+
+function val(v,r,c){ try{ return v[r][c]; }catch(e){ return ''; } }
+
+function fmt(n){
+  if(n===''||n===null||n===undefined) return '—';
+  const num = typeof n==='number' ? n : parseFloat(String(n).replace('R$','').replace(/\./g,'').replace(',','.').trim());
+  if(isNaN(num)) return String(n);
+  return num.toLocaleString('pt-BR');
+}
+
+function fmtReal(n){
+  if(!n && n!==0) return '—';
+  const num = typeof n==='number' ? n : parseFloat(String(n).replace('R$','').replace(/\./g,'').replace(',','.').trim());
+  if(isNaN(num)) return String(n);
+  return 'R$ ' + num.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function faixaBadge(f){
+  const s = String(f).trim().toUpperCase();
+  if(s==='1') return `<span class="faixa-badge faixa-1">1</span>`;
+  if(s==='2') return `<span class="faixa-badge faixa-2">2</span>`;
+  if(s==='3') return `<span class="faixa-badge faixa-3">3</span>`;
+  if(s==='X') return `<span class="faixa-badge faixa-x">X</span>`;
+  return `<span style="color:#a0aec0;font-size:12px">—</span>`;
+}
+
+function bar(value, max, color){
+  const w = max>0 ? Math.min(Math.round((value/max)*100),100) : 0;
+  return `<div class="bar-bg"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>`;
+}
+
+async function carregar(){
+  try{
+    const res = await fetch(API);
+    if(!res.ok) throw new Error('Erro '+res.status);
+    const v = await res.json();
+    renderizar(v);
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('error').style.display='block';
+    document.getElementById('error').innerHTML=`<div class="error-box">
+      <strong>Não foi possível carregar os dados.</strong><br><br>
+      Abra a URL abaixo no navegador, faça login com sua conta Google e clique em Permitir, depois pressione F5:<br>
+      <a href="${API}" target="_blank" style="color:#1e40af;word-break:break-all">${API}</a>
+    </div>`;
+  }
+}
+
+function renderizar(v){
+  document.getElementById('loading').style.display='none';
+  document.getElementById('content').style.display='block';
+  document.getElementById('updated-label').textContent = 'Maio 2026';
+
+  // ── Semana 1: linhas 1-7, cols A(0) B(1) C(2) D(3)
+  const atendentes_s1 = [];
+  for(let i=1;i<=7;i++){
+    if(val(v,i,0)) atendentes_s1.push({nome:val(v,i,0), dias:val(v,i,1), reservas:val(v,i,2), faixa:val(v,i,3)});
+  }
+  const dias_s1 = val(v,1,1); // exemplo de dias
+
+  // ── Semana 2: linhas 1-7, cols F(5) G(6) H(7) I(8)
+  const atendentes_s2 = [];
+  for(let i=1;i<=7;i++){
+    if(val(v,i,5)) atendentes_s2.push({nome:val(v,i,5), dias:val(v,i,6), reservas:val(v,i,7), faixa:val(v,i,8)});
+  }
+
+  // ── Semana 3: linhas 10-16, cols A(0) B(1) C(2) D(3)
+  const atendentes_s3 = [];
+  for(let i=10;i<=16;i++){
+    if(val(v,i,0)) atendentes_s3.push({nome:val(v,i,0), dias:val(v,i,1), reservas:val(v,i,2), faixa:val(v,i,3)});
+  }
+
+  // ── Semana 4: linhas 10-16, cols F(5) G(6) H(7) I(8)
+  const atendentes_s4 = [];
+  for(let i=10;i<=16;i++){
+    if(val(v,i,5)) atendentes_s4.push({nome:val(v,i,5), dias:val(v,i,6), reservas:val(v,i,7), faixa:val(v,i,8)});
+  }
+
+  // ── Ranking geral: linhas 1-9, cols K(10) L(11)
+  const ranking = [];
+  for(let i=1;i<=9;i++){
+    if(val(v,i,10)) ranking.push({nome:val(v,i,10), reservas:val(v,i,11)});
+  }
+  const totalRanking = val(v,9,11);
+  const maxRanking = Math.max(...ranking.map(r=>r.reservas||0));
+
+  // ── Meta individual: linhas 12-14, cols K(10) L(11)
+  const metaIndividual = {
+    mensal:  {label:'Mensal',  meta: val(v,12,10), reservas: val(v,12,11)},
+    semanal: {label:'Semanal', meta: val(v,13,10), reservas: val(v,13,11)},
+    diaria:  {label:'Diária',  meta: val(v,14,10), reservas: val(v,14,11)},
+  };
+
+  // ── Meta equipe: linhas 17-19, cols K(10) L(11)
+  const metaEquipe = {
+    mensal:  {label:'Mensal',  reservas: val(v,17,11)},
+    semanal: {label:'Semanal', reservas: val(v,18,11)},
+    diaria:  {label:'Diária',  reservas: val(v,19,11)},
+  };
+
+  // ── Bônus semanal: linhas 2-4, cols N(13) O(14) P(15) Q(16)
+  const bonusSemanal = [];
+  for(let i=2;i<=4;i++){
+    bonusSemanal.push({faixa:val(v,i,13), meta:val(v,i,14), resultado:val(v,i,15), valor:val(v,i,16)});
+  }
+
+  // ── Faixas obj: linhas 7-9, cols N(13) O(14) P(15)
+  const faixasObj = [];
+  for(let i=6;i<=8;i++){
+    faixasObj.push({faixa:val(v,i,13), meta:val(v,i,14), objetivo:val(v,i,15)});
+  }
+
+  // ── Bônus mensal: linhas 2-4, cols R(17) S(18) T(19)
+  const bonusMensal = [];
+  for(let i=2;i<=4;i++){
+    bonusMensal.push({meta:val(v,i,17), resultado:val(v,i,18), valor:val(v,i,19)});
+  }
+
+  // ── Semanas/dias: linhas 11-14, cols N(13) O(14) P(15)
+  const semanasDias = [];
+  for(let i=11;i<=14;i++){
+    semanasDias.push({semana:val(v,i,13), dias:val(v,i,14), reservas:val(v,i,15)});
+  }
+  const totalSemanas = val(v,16,16); // Q17
+
+  // KPIs topo
+  const totalGeral = totalRanking || 0;
+  const metaMensalEq = metaEquipe.mensal.reservas || 386;
+  const pctMeta = Math.min(Math.round((totalGeral/metaMensalEq)*100),100);
+
+  document.getElementById('content').innerHTML = `
+
+    <div class="section-label">Visão geral do mês</div>
+    <div class="grid4">
+      <div class="metric">
+        <div class="metric-label">Total de reservas</div>
+        <div class="metric-value" style="color:#8b5cf6">${fmt(totalGeral)}</div>
+        <div class="metric-bar"><div class="metric-bar-fill" style="width:${pctMeta}%;background:#8b5cf6"></div></div>
+        <div class="metric-sub">${pctMeta}% da meta mensal</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Meta mensal equipe</div>
+        <div class="metric-value" style="color:#3b82f6">${fmt(metaEquipe.mensal.reservas)}</div>
+        <div class="metric-sub">meta do mês</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Meta semanal equipe</div>
+        <div class="metric-value" style="color:#10b981">${fmt(metaEquipe.semanal.reservas)}</div>
+        <div class="metric-sub">meta por semana</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Meta diária equipe</div>
+        <div class="metric-value" style="color:#f59e0b">${fmt(metaEquipe.diaria.reservas)}</div>
+        <div class="metric-sub">meta por dia</div>
+      </div>
+    </div>
+
+    <div class="section-label">Semanas — dias trabalhados e reservas</div>
+    <div class="grid2">
+      <div class="semana-card">
+        <div class="semana-title">
+          <span>Semana 1</span>
+          <span class="semana-dias">Dias 01 a 10</span>
+        </div>
+        <table>
+          <thead><tr><th>Atendente</th><th>Dias</th><th class="right">Reservas</th><th class="center">Faixa</th></tr></thead>
+          <tbody>
+            ${atendentes_s1.map(a=>`<tr>
+              <td>${a.nome}</td>
+              <td style="color:#718096;font-size:12px;font-family:'DM Mono',monospace">${a.dias||'—'}</td>
+              <td class="right"><strong>${fmt(a.reservas)}</strong></td>
+              <td class="center">${faixaBadge(a.faixa)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="semana-card">
+        <div class="semana-title">
+          <span>Semana 2</span>
+          <span class="semana-dias">Dias 11 a 17</span>
+        </div>
+        <table>
+          <thead><tr><th>Atendente</th><th>Dias</th><th class="right">Reservas</th><th class="center">Faixa</th></tr></thead>
+          <tbody>
+            ${atendentes_s2.map(a=>`<tr>
+              <td>${a.nome}</td>
+              <td style="color:#718096;font-size:12px;font-family:'DM Mono',monospace">${a.dias||'—'}</td>
+              <td class="right"><strong>${fmt(a.reservas)}</strong></td>
+              <td class="center">${faixaBadge(a.faixa)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="semana-card">
+        <div class="semana-title">
+          <span>Semana 3</span>
+          <span class="semana-dias">Dias 18 a 24</span>
+        </div>
+        <table>
+          <thead><tr><th>Atendente</th><th>Dias</th><th class="right">Reservas</th><th class="center">Faixa</th></tr></thead>
+          <tbody>
+            ${atendentes_s3.map(a=>`<tr>
+              <td>${a.nome}</td>
+              <td style="color:#718096;font-size:12px;font-family:'DM Mono',monospace">${a.dias||'—'}</td>
+              <td class="right"><strong>${fmt(a.reservas)}</strong></td>
+              <td class="center">${faixaBadge(a.faixa)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="semana-card">
+        <div class="semana-title">
+          <span>Semana 4</span>
+          <span class="semana-dias">Dias 25 a 31</span>
+        </div>
+        <table>
+          <thead><tr><th>Atendente</th><th>Dias</th><th class="right">Reservas</th><th class="center">Faixa</th></tr></thead>
+          <tbody>
+            ${atendentes_s4.map(a=>`<tr>
+              <td>${a.nome}</td>
+              <td style="color:#718096;font-size:12px;font-family:'DM Mono',monospace">${a.dias||'—'}</td>
+              <td class="right"><strong>${fmt(a.reservas)}</strong></td>
+              <td class="center">${faixaBadge(a.faixa)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid21" style="margin-top:28px">
+      <div>
+        <div class="section-label">Ranking geral de atendentes</div>
+        <div class="card">
+          <table>
+            <thead><tr><th>#</th><th>Atendente</th><th class="right">Reservas</th><th>Volume</th></tr></thead>
+            <tbody>
+              ${ranking.map((r,i)=>`<tr>
+                <td style="color:#a0aec0;font-size:12px;width:30px">${i+1}</td>
+                <td><strong>${r.nome}</strong></td>
+                <td class="right">${fmt(r.reservas)}</td>
+                <td style="width:140px">${bar(r.reservas,maxRanking,'#8b5cf6')}</td>
+              </tr>`).join('')}
+              <tr class="total-row"><td></td><td>Total</td><td class="right">${fmt(totalRanking)}</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Meta individual</div>
+        <div class="card" style="margin-bottom:12px">
+          ${Object.values(metaIndividual).map(m=>`
+            <div style="padding:10px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:#718096">${m.meta}</span>
+              <strong style="font-size:16px">${fmt(m.reservas)}</strong>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="section-label">Progresso semanal</div>
+        <div class="card">
+          ${semanasDias.map(s=>`
+            <div style="padding:8px 0;border-bottom:1px solid #e2e8f0;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-size:12px;font-weight:500">${s.semana}</span>
+                <span style="font-size:11px;color:#718096;font-family:'DM Mono',monospace">${s.dias}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${bar(s.reservas||0, 1153, '#3b82f6')}
+                <span style="font-size:12px;font-weight:500;color:#3b82f6;min-width:36px">${fmt(s.reservas)}</span>
+              </div>
+            </div>
+          `).join('')}
+          <div style="padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;color:#718096">Total acumulado</span>
+            <strong style="color:#8b5cf6;font-size:16px">${fmt(totalSemanas)}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:28px;margin-bottom:40px">
+      <div>
+        <div class="section-label">Bônus semanal</div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Faixa</th><th class="right">Meta semana</th><th class="right">Resultado</th><th class="right">Valor a receber</th></tr></thead>
+            <tbody>
+              ${bonusSemanal.map(b=>`<tr>
+                <td>${faixaBadge(b.faixa.replace('FAIXA ',''))}</td>
+                <td class="right" style="color:#718096">${fmt(b.meta)}%</td>
+                <td class="right"><strong>${fmt(b.resultado)}</strong></td>
+                <td class="right"><span class="badge badge-green">${fmtReal(b.valor)}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;">
+            <div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#718096;margin-bottom:10px">Objetivo por faixa</div>
+            ${faixasObj.map(f=>`
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                ${faixaBadge(f.faixa.replace('FAIXA ',''))}
+                <span style="font-size:12px;color:#718096">Meta: <strong style="color:#1a202c">${fmt(f.meta)}</strong></span>
+                <span class="badge badge-purple">${f.objetivo}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Bônus mensal</div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Faixa</th><th class="right">Meta mês</th><th class="right">Resultado</th><th class="right">Valor a receber</th></tr></thead>
+            <tbody>
+              ${bonusMensal.map((b,i)=>`<tr>
+                <td>${faixaBadge(String(i+1))}</td>
+                <td class="right" style="color:#718096">${fmt(b.meta)}</td>
+                <td class="right"><strong>${fmt(b.resultado)}</strong></td>
+                <td class="right"><span class="badge badge-green">${fmtReal(b.valor)}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+carregar();
+setInterval(carregar, 5*60*1000);
+</script>
+</body>
+</html>
